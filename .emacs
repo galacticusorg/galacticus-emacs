@@ -49,7 +49,8 @@
      (texfrag-prog prog-mode)
      (texfrag-trac-wiki trac-wiki-mode)
      (texfrag-markdown markdown-mode)
-     (texfrag-org org-mode latex-mode sgml-mode)))
+     (texfrag-org org-mode)
+     (galacticus-texfrag-rst rst-mode sgml-mode)))
  '(texfrag-subdir "/home/abensonca/Scratch/texfrag")
  '(tramp-ssh-controlmaster-options
    "-o ControlPath=~/.ssh/control:%%h:%%p:%%r -o ControlMaster=auto -o ControlPersist=yes" t)
@@ -85,10 +86,10 @@
   :tail-mode 'host
   )
 
-;; Modified LaTeX match that works with a proposed block comment form
-(define-innermode poly-latex-f90plus-innermode
-  :mode 'latex-mode
-  :head-matcher (rx line-start (* (any space)) "!!{")
+;; reStructuredText documentation blocks, delimited by !!{RST ... !!}
+(define-innermode poly-rst-f90plus-innermode
+  :mode 'rst-mode
+  :head-matcher (rx line-start (* (any space)) "!!{RST")
   :tail-matcher (rx "!!}" (* (any space)) line-end)
   :head-mode 'host
   :tail-mode 'host
@@ -96,7 +97,34 @@
 
 (define-polymode poly-f90plus-xml-mode
   :hostmode 'poly-f90plus-hostmode
-  :innermodes '(poly-xml-f90plus-innermode poly-latex-f90plus-innermode))
+  :innermodes '(poly-xml-f90plus-innermode poly-rst-f90plus-innermode))
+
+;; Fill paragraphs within the current span only. Otherwise filling the last
+;; paragraph of a block joins the block's opening delimiter (e.g. "!!{RST") onto
+;; the Fortran line above it. Polymode provides this advice but leaves it off.
+(pm-around-advice 'fill-paragraph #'pm-execute-narrowed-to-span)
+
+;; Render reStructuredText math with texfrag: inline :math:`...` roles, and
+;; ".. math::" directives, whose body runs to the next blank line (or to the
+;; end of the enclosing block). Used in the RST blocks and also in the XML
+;; blocks, whose <description> elements are RST too; there the text is
+;; XML-escaped, so entities are decoded before LaTeX sees it.
+(defun galacticus-texfrag-rst-filter (text)
+  "Decode the XML entities that can appear in math inside XML blocks."
+  (dolist (entity '(("&lt;" . "<") ("&gt;" . ">") ("&quot;" . "\"") ("&amp;" . "&")) text)
+    (setq text (replace-regexp-in-string (car entity) (cdr entity) text t t))))
+
+(defun galacticus-texfrag-rst ()
+  "Texfrag setup for reStructuredText math in Galacticus sources."
+  (setq texfrag-comments-only nil
+        texfrag-frag-alist
+        `((":math:`" "`" "$" "$" :filter galacticus-texfrag-rst-filter)
+          (,(concat "^[ \t]*\\.\\. math::[ \t]*\n"
+                    "\\(?:[ \t]+:[a-z]+:.*\n\\)*"      ; options such as :label:
+                    "\\(?:[ \t]*\n\\)?")               ; the blank line before the body
+           "\\(\\)\n[ \t]*\\(?:$\\|</\\|!!}\\)"
+           "\\\\begin{equation*}\\\\begin{split}" "\\\\end{split}\\\\end{equation*}"
+           :display t :end-group-number 1 :filter galacticus-texfrag-rst-filter))))
 
 (setq max-lisp-eval-depth 10000)
 (setq max-specpdl-size 10000)

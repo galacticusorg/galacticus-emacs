@@ -1602,7 +1602,7 @@ Does not check type and subprogram indentation."
 
 
 (defun f90-in-embedded ()
-  "Return non-nil if point is inside an embedded LaTeX or XML block.
+  "Return non-nil if point is inside an embedded documentation or XML block.
 Checks from `point-min', or `f90-cache-position', if that is non-nil
 and lies before point."
   (save-excursion
@@ -1640,7 +1640,7 @@ comment."
     (beginning-of-line)
     (while (and (setq not-first-statement (zerop (forward-line -1)))
                 (looking-at "[ \t0-9]*\\(!\\|$\\|#\\)"))      
-      (if (looking-at "[ \t]*!!}") (while (not (looking-at "[ \t]*!!{")) (forward-line -1))) ; Skip over embedded LaTeX blocks
+      (if (looking-at "[ \t]*!!}") (while (not (looking-at "[ \t]*!!{")) (forward-line -1))) ; Skip over embedded documentation blocks
       (if (looking-at "[ \t]*!!\\]") (while (not (looking-at "[ \t]*!!\\[")) (forward-line -1)))) ; Skip over embedded XML blocks
     not-first-statement))
 
@@ -2109,7 +2109,7 @@ is non-nil, call `f90-update-line' after inserting the continuation marker."
 
 (defun f90plus-fill-paragraph (&optional justify)
   "Fill paragraph, respecting !!{ / !!} and !![ / !!] as hard boundaries.
-When point is inside an embedded LaTeX or XML block, narrow the
+When point is inside an embedded documentation or XML block, narrow the
 buffer to the block content (i.e. the lines between the opening and
 closing delimiters) before calling the default `fill-paragraph'
 logic.  This prevents the delimiter lines from being pulled into the
