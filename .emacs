@@ -74,6 +74,9 @@
       (append '("~/.emacs.d/polymode")
               load-path))
 (require 'polymode)
+;; move polymode's prefix off M-n (used for diff-hl-next-hunk) to C-c n
+(define-key polymode-minor-mode-map (kbd "M-n") nil)
+(define-key polymode-minor-mode-map (kbd "C-c n") 'polymode-map)
 
 (define-hostmode poly-f90plus-hostmode :mode 'f90plus-mode)
 
@@ -196,6 +199,9 @@ There are two things you can do about this warning:
 
 ;; Load the diff-hl package
 (global-diff-hl-mode)
+;; easier-to-type hunk navigation than C-x v ] / C-x v [
+(global-set-key (kbd "M-n") 'diff-hl-next-hunk)
+(global-set-key (kbd "M-p") 'diff-hl-previous-hunk)
 ;; because I just use git
 (setq vc-handled-backends '(Git)) 
 ;; this would allow diff-hl to work over Tramp, but it causes freezes
