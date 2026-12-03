@@ -151,6 +151,8 @@
   )
 
 (global-set-key [f5] 'refresh-file)
+;; single-key shortcut for C-x r k
+(global-set-key [f6] 'kill-rectangle)
 
 (global-set-key (kbd "s-|") (kbd "¦"))
 
